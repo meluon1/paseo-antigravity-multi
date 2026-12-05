@@ -370,7 +370,7 @@ export function AccountsSettings({ theme, layout }: PluginSurfaceProps) {
           <Text style={styles.bannerTitle}>需要重载插件以更新 Provider 列表</Text>
           <Text style={styles.bannerBody}>
             新增或移除账号后，请在插件列表中点击重载，或在终端运行：paseo plugin reload
-            better-paseo-antigravity
+            paseo-antigravity-multi
           </Text>
         </View>
       ) : null}
@@ -384,7 +384,7 @@ export function AccountsSettings({ theme, layout }: PluginSurfaceProps) {
       <SettingsSection title="独立账号实例">
         <SettingsCard>
           <SettingsRow
-            label="默认账号（Better Paseo Antigravity）"
+            label="默认账号（Paseo Antigravity Multi）"
             hint="始终沿用本机原有 agy CLI 登录，不受下方独立账号影响。支持在 Usage 面板自动拉取，也可在此手动刷新（带 60 秒冷却防抖）。"
           >
             <View style={styles.statusRow}>
@@ -616,7 +616,7 @@ export function AccountsSettings({ theme, layout }: PluginSurfaceProps) {
           <SettingsInput
             ref={idRef}
             label="账号 ID"
-            hint="小写字母、数字或连字符，将生成 Provider ID：better-paseo-antigravity-<id>"
+            hint="小写字母、数字或连字符，将生成 Provider ID：paseo-antigravity-multi-<id>"
             placeholder="例如：work"
             onChangeText={(text) => {
               setIdTouched(true);

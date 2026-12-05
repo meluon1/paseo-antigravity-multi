@@ -1,88 +1,92 @@
-# Better Paseo Antigravity
+# Paseo Antigravity Multi
 
-A [Paseo](https://paseo.sh) plugin that provides a more reliable ACP provider and usage source (`better-paseo-antigravity`) for Google's official Antigravity CLI (`agy acp`).
+A **[Paseo](https://paseo.sh)** plugin (`paseo-antigravity-multi`) that adds **isolated multi-account support**, **official CLI OAuth management**, and **per-account `agy usage --json` quota reporting** for Google's official Antigravity CLI (`agy acp`), built on top of a hardened ACP transport and lifecycle layer.
 
-## Why Better Paseo Antigravity?
+> **Important — Paseo Only:** This plugin is built exclusively for **[Paseo](https://paseo.sh)** (`>=0.18.0`) using `@getpaseo/plugin`. It is **not** a plugin for T3 Code, Orca, or other agent clients.
+>
+> **Fork Attribution:** This repository is forked from and extends [`robbin/paseo-antigravity`](https://github.com/robbin/paseo-antigravity) (*Better Paseo Antigravity*). All core ACP transport, watchdog, cancellation, process-group cleanup, and byte-aware history replay work originates from that upstream project.
 
-Paseo's built-in Antigravity provider can run into reliability and ergonomics issues during real-world sessions—such as silent stalls with no feedback, hung cancellation requests, orphaned child processes, truncated large history replays, and swallowed error messages.
+## What This Fork Adds
 
-Better Paseo Antigravity wraps the official `agy acp` binary using Paseo's ACP SDK while fixing these transport, lifecycle, and state-tracking issues without altering your CLI login, credentials, or environment.
+On top of upstream `robbin/paseo-antigravity`, **Paseo Antigravity Multi** adds:
 
-### What It Fixes
+- **Multi-account `GEMINI_HOME` isolation**
+  - Register multiple independent Antigravity accounts directly in Paseo (**Settings → Plugins → Paseo Antigravity Multi**), each exposed as its own provider (`paseo-antigravity-multi-<id>`).
+  - Each account uses an isolated profile directory (`~/.paseo/paseo-antigravity-multi/profiles/<id>`) passed via `agy acp --gemini-dir` with file-based token storage (`AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1`, `AGY_ACP_FORCE_FILE_STORAGE=1`) — **never modifying your OS Keychain or real `$HOME`**.
+  - Keeps your default host `agy` login untouched as the base provider (`paseo-antigravity-multi`).
+- **In-app official OAuth sign-in flow**
+  - Drives the official `agy acp --login` process inside each account's isolated directory, validates Google's official OAuth URL, and completes sign-in using the authorization code without any third-party OAuth proxy or token extraction.
+- **Automatic sharing of global rules, skills, and MCP config**
+  - Symlinks global user configuration (`GEMINI.md`, `AGENTS.md`, `config/skills.json`, `config/mcp_config.json`, `config/skills`, `antigravity-cli/skills`) from `~/.gemini` into each isolated profile while keeping OAuth tokens and conversation histories strictly isolated.
+- **Per-account quota reporting via `agy usage --json`**
+  - Queries each account's quota through the official `agy usage --json` subcommand inside an ephemeral isolated `HOME` (so accounts never cross-contaminate quota readings).
+  - Built-in **60-second cooldown**, **in-flight request deduplication**, and **persisted disk cache fallback** on transient CLI errors.
+  - Supports automatic display in Paseo's Usage view as well as manual single-account or sequential refresh-all triggers in plugin settings.
+- **Paseo `>=0.18.0` compatibility**
+  - Updated plugin manifest and SDK integration for Paseo `0.18.0+` / `0.19.x`.
 
-- **Progress visibility without premature kills**
-  - Emits a single timeline warning notice per active turn after ~30 seconds without progress.
-  - Distinguishes active foreground tools and pending permission approvals from genuine stalls—long-running tools and pending approvals are never killed solely for being quiet.
-  - Closes genuinely stuck generation processes after 15 minutes of silence (only when no foreground tools or approvals are active) and never silently resends prompts.
-- **Reliable cancellation and process-group cleanup**
-  - Enforces a 5-second fallback deadline if `session/cancel` does not terminate an active turn.
-  - Performs a time-bounded graceful ACP close (5-second grace) followed by detached POSIX process-group cleanup (`SIGTERM` with 1-second grace, then `SIGKILL`).
-  - Handles `ESRCH` and `EPERM` races safely so exited leaders never cause infinite waits or stray signals.
-- **Cancel race and stale tool-call protection**
-  - Ignores idle cancel requests so they cannot poison or kill a subsequent turn.
-  - Keeps `session/load` history replay out of live tool-call tracking.
-  - Tracks cancellation targets individually: completing an old canceled request releases its deadline without affecting later requests; repeated cancellation does not postpone an existing target's deadline.
-  - Retires tools only on explicit ACP or SDK tool-terminal events. A foreground turn completing does not clear background tools preserved by the SDK for a follow-up turn.
-- **Preserved root-cause error messages**
-  - Records the underlying transport or watchdog failure reason before closing the stream, including an unexpected exit code or signal when available.
-  - Replaces generic SDK errors (`ACP transport closed unexpectedly`, `Connection closed`, `ACP turn failed`) with the actual cause without overwriting meaningful upstream errors.
-- **Byte-aware history replay for large sessions**
-  - Holds the `session/load` response in the byte-aware transport until no partial frame remains and a 200ms quiet boundary is reached, preventing large or fragmented multi-byte UTF-8 histories from being truncated mid-frame.
-  - Keeps the SDK's post-ready replay-skip guard until the first new prompt, so late historical tools do not become live work.
-- **Host sleep and wake resilience**
-  - Detects system suspend or clock jumps (>5-second timer gap), including operations started in the final timer slice before suspension. Old or future-dated timestamps are rebased while fresh post-wake operations retain their deadlines.
-- **EOF, EPIPE, and backpressure safety**
-  - Flushes `StringDecoder` and parses trailing newline-free frames on EOF.
-  - Avoids discarding queued replies on `EPIPE` and respects consumer backpressure without manufacturing premature EOF.
-- **Full official CLI compatibility and quota reporting**
-  - Reuses your existing `agy` login, config, and environment (`GEMINI_HOME`, `SSH_*`, and `BROWSER` are never overwritten).
-  - Keeps per-model thinking options, slash commands, skills, native/MCP tool-call mappings, and opt-in `Full access` mode.
-  - Restores real CLI version + ACP handshake diagnostics in provider status checks and quota reporting via `agy -p /usage --output-format json`.
-  - Status probes share a ~95-second cold-start budget across version checking and handshake, and preserve recognized sign-in diagnostics without exposing authorization URLs.
+## Reliability Improvements Inherited from Upstream
+
+From [`robbin/paseo-antigravity`](https://github.com/robbin/paseo-antigravity):
+
+- **Progress visibility without premature kills** — Emits a single timeline warning notice after ~30 seconds without progress, distinguishes active foreground tools and pending approvals from genuine stalls, and closes stuck processes after 15 minutes of silence without silently resending prompts.
+- **Reliable cancellation and process-group cleanup** — Enforces a 5-second fallback deadline on `session/cancel`, performs time-bounded graceful ACP close followed by detached POSIX process-group cleanup (`SIGTERM` → `SIGKILL`), and handles `ESRCH` / `EPERM` races safely.
+- **Cancel race and stale tool-call protection** — Ignores idle cancel requests, keeps `session/load` history replay out of live tool-call tracking, and retires tools only on explicit terminal events.
+- **Preserved root-cause error messages** — Records underlying transport/watchdog failures and replaces generic SDK errors with concrete diagnostics without leaking authorization URLs.
+- **Byte-aware history replay for large sessions** — Waits for complete UTF-8 frames and a 200ms quiet boundary before completing `session/load`.
+- **Host sleep/wake resilience & EOF/EPIPE safety** — Handles system suspend clock jumps, trailing newline-free frames on EOF, and consumer backpressure.
 
 ## Requirements
 
+- **Client**: **[Paseo](https://paseo.sh) `>=0.18.0`** (desktop, web, mobile, or CLI connected to a Paseo daemon)
 - **OS**: macOS or Linux (Windows is not currently supported due to POSIX process-group signaling)
-- **Paseo**: `>=0.17.3 <0.18.0`
-- **Antigravity CLI**: Official `agy` `>=1.5.0`, installed and signed in on the daemon host
+- **Antigravity CLI**: Official `agy` CLI (`>=1.5.0`; `>=1.5.24` recommended for the `agy usage --json` subcommand) installed on the Paseo daemon host
 
 ## Installation
 
-Make sure plugins are enabled on your Paseo daemon (**Settings → Plugins → Enable plugins**).
+Enable plugins on your Paseo daemon (**Settings → Plugins → Enable plugins**), then install from GitHub:
 
 ### Via Paseo App (Settings)
 
 1. Open Paseo and go to **Settings → Plugins → Plugin source**.
 2. Paste the repository URL or Git shorthand:
-   - `https://github.com/robbin/paseo-antigravity`
-   - or `git:robbin/paseo-antigravity`
+   - `https://github.com/meluon1/paseo-antigravity-multi`
+   - or `git:meluon1/paseo-antigravity-multi`
 3. Click **Install plugin**.
 
 ### Via Paseo CLI
 
 ```bash
-paseo plugin install git:robbin/paseo-antigravity
+paseo plugin install git:meluon1/paseo-antigravity-multi
 ```
 
 To update later:
 
 ```bash
-paseo plugin update better-paseo-antigravity
+paseo plugin update paseo-antigravity-multi
 ```
 
 ## Usage
 
-1. Create a new agent in Paseo and select **Better Paseo Antigravity** as the provider.
-2. Choose your model, thinking level, and permission mode (`Full access` is available as an opt-in mode and is not enabled by default).
-3. Existing sessions created with Paseo's built-in Antigravity provider are not automatically migrated.
+### 1. Default Account
+
+Create a new agent in Paseo and select **Paseo Antigravity Multi** (`paseo-antigravity-multi`) to use your host's existing `agy` login.
+
+### 2. Adding Isolated Accounts
+
+1. Open **Settings → Plugins → Paseo Antigravity Multi** in Paseo.
+2. Add a new account with a display label and slug ID (e.g. `work`), which creates provider `paseo-antigravity-multi-work`.
+3. Click **官方登录 (Sign in)**, complete Google's official OAuth flow in your browser, and paste the authorization code or callback URL.
+4. Reload the plugin (`paseo plugin reload paseo-antigravity-multi` or via the Plugins settings screen) so Paseo registers the new provider in the provider picker.
+5. Select **Paseo Antigravity Multi (Work)** when creating new agents or configuring Paseo Agent Profiles.
 
 ## Known Boundaries
 
-- Does not create a custom OAuth flow, proxy, or credential store; sign in using the official `agy` CLI on the host.
+- Runs only the unmodified official `agy` CLI (`agy acp`, `agy acp --login`, `agy usage --json`); does not build a custom OAuth proxy, siphon tokens, or call undocumented internal Google APIs.
 - Does not read private Antigravity SQLite databases, inboxes, or raw transcripts.
 - Never automatically resends prompts after a stall, disconnect, or cancellation.
-- Progress notices inserted into Paseo 0.17.3 timelines remain as historical records of that moment rather than a live-updating status bar.
-- See [VALIDATION.md](./VALIDATION.md) for the test matrix and verification notes.
+- Existing sessions created with Paseo's built-in Antigravity provider are not automatically migrated.
+- Account eligibility, subscription quotas, and rate limits remain governed by Google Antigravity's terms and backend policies.
 
 ## Development
 
@@ -98,6 +102,7 @@ To run the live integration test against your local signed-in `agy` CLI:
 pnpm test:live --confirm-live
 ```
 
-## License
+## Credits & License
 
-Portions derived from Paseo's ACP provider and usage patterns remain under the Apache License 2.0 (see [LICENSE-Paseo](./LICENSE-Paseo)).
+- **Upstream Fork Source**: [`robbin/paseo-antigravity`](https://github.com/robbin/paseo-antigravity) (*Better Paseo Antigravity*)
+- **License**: Portions derived from Paseo's ACP provider and usage patterns remain under the Apache License 2.0 (see [LICENSE-Paseo](./LICENSE-Paseo)).

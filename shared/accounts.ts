@@ -1,8 +1,8 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
 
-export const BASE_PROVIDER_ID = "better-paseo-antigravity";
-export const BASE_PROVIDER_LABEL = "Better Paseo Antigravity";
+export const BASE_PROVIDER_ID = "paseo-antigravity-multi";
+export const BASE_PROVIDER_LABEL = "Paseo Antigravity Multi";
 
 export const accountIdSchema = z
   .string()

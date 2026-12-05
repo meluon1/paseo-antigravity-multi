@@ -62,8 +62,8 @@ test("Plugin usage source fetches via agy usage --json with 60s cooldown and in-
     const usage = new Usage(undefined, fakeHome);
     const s = usage.registration();
     const p = provider();
-    assert.equal(p.id, "better-paseo-antigravity");
-    assert.equal(p.label, "Better Paseo Antigravity");
+    assert.equal(p.id, "paseo-antigravity-multi");
+    assert.equal(p.label, "Paseo Antigravity Multi");
     assert.equal(s.id, p.id);
     assert.equal(s.provider, p.id);
     assert.equal(s.label, p.label);

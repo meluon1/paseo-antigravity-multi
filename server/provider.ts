@@ -114,7 +114,7 @@ export function provider(
       if (account && !isAccountSignedIn(account.profileDir)) {
         return {
           available: false,
-          diagnostic: `账号「${account.label}」尚未登录。请在「设置 → 插件 → Better Paseo Antigravity」中完成官方授权。`,
+          diagnostic: `账号「${account.label}」尚未登录。请在「设置 → 插件 → Paseo Antigravity Multi」中完成官方授权。`,
         };
       }
       const launch = applyAccountLaunch(rawLaunch, account, testOptions.userHome);

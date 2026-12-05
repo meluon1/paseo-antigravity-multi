@@ -48,8 +48,8 @@ test("account store CRUD validates slugs, persists atomically, and handles remov
       { id: "work", label: "Work" },
       { rootDir, userHome: fakeHome },
     );
-    assert.equal(work.providerId, "better-paseo-antigravity-work");
-    assert.equal(work.providerLabel, "Better Paseo Antigravity (Work)");
+    assert.equal(work.providerId, "paseo-antigravity-multi-work");
+    assert.equal(work.providerLabel, "Paseo Antigravity Multi (Work)");
     assert.equal(isAccountSignedIn(work.profileDir), false);
 
     assert.throws(() =>
@@ -251,8 +251,8 @@ test("account provider status and catalog cache key stay isolated per account", 
     );
     const p = provider({ account, userHome: fakeHome });
 
-    assert.equal(p.id, "better-paseo-antigravity-work");
-    assert.equal(p.label, "Better Paseo Antigravity (Work)");
+    assert.equal(p.id, "paseo-antigravity-multi-work");
+    assert.equal(p.label, "Paseo Antigravity Multi (Work)");
     assert.equal(p.catalogRefresh, "on_demand");
 
     const keyBefore = await p.getCatalogCacheKey!({ scope: "global" });

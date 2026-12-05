@@ -95,7 +95,7 @@ export interface AccountStoreOptions {
 }
 
 export function defaultAccountsRootDir(userHome = homedir()): string {
-  return path.join(userHome, ".paseo", "better-paseo-antigravity");
+  return path.join(userHome, ".paseo", "paseo-antigravity-multi");
 }
 
 export function accountsFilePath(rootDir = defaultAccountsRootDir()): string {
@@ -149,7 +149,7 @@ export function loadAccountRecordsSync(
     });
   } catch (error) {
     console.error(
-      "better-paseo-antigravity: failed to read accounts.json",
+      "paseo-antigravity-multi: failed to read accounts.json",
       error instanceof Error ? error.message : String(error),
     );
     return [];
