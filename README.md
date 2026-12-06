@@ -78,7 +78,7 @@ Create a new agent in Paseo and select **Paseo Antigravity Multi** (`paseo-antig
 2. Add a new account with a display label and slug ID (e.g. `work`), which creates provider `paseo-antigravity-multi-work`.
 3. Click **官方登录 (Sign in)**, complete Google's official OAuth flow in your browser, and paste the authorization code or callback URL.
 4. Reload the plugin (`paseo plugin reload paseo-antigravity-multi` or via the Plugins settings screen) so Paseo registers the new provider in the provider picker.
-5. Select **Paseo Antigravity Multi (Work)** when creating new agents or configuring Paseo Agent Profiles.
+5. Select **Work** (your account label) when creating new agents or configuring Paseo Agent Profiles.
 
 ## Known Boundaries
 

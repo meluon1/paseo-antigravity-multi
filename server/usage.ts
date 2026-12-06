@@ -428,7 +428,6 @@ export class Usage {
           {
             key: hashAccountKey(cachePath),
             provider: providerId,
-            ...(this.account ? { label: this.account.label } : {}),
             input: { cachePath },
           },
         ];

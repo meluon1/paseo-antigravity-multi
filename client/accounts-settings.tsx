@@ -602,7 +602,7 @@ export function AccountsSettings({ theme, layout }: PluginSurfaceProps) {
           <SettingsInput
             ref={labelRef}
             label="账号名称"
-            hint="用于区分不同账号，例如 Work 或 Personal。"
+            hint="直接显示在模型选择器与用量面板中，例如 Work 或 Personal。"
             placeholder="例如：Work"
             onChangeText={(text) => {
               setNewLabel(text);

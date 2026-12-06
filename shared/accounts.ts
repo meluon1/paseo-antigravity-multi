@@ -23,7 +23,7 @@ export function accountProviderId(accountId: string): string {
 }
 
 export function accountProviderLabel(label: string): string {
-  return `${BASE_PROVIDER_LABEL} (${label})`;
+  return label.trim();
 }
 
 export const accountSummarySchema = z.object({

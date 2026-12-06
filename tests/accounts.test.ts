@@ -49,7 +49,7 @@ test("account store CRUD validates slugs, persists atomically, and handles remov
       { rootDir, userHome: fakeHome },
     );
     assert.equal(work.providerId, "paseo-antigravity-multi-work");
-    assert.equal(work.providerLabel, "Paseo Antigravity Multi (Work)");
+    assert.equal(work.providerLabel, "Work");
     assert.equal(isAccountSignedIn(work.profileDir), false);
 
     assert.throws(() =>
@@ -252,7 +252,7 @@ test("account provider status and catalog cache key stay isolated per account", 
     const p = provider({ account, userHome: fakeHome });
 
     assert.equal(p.id, "paseo-antigravity-multi-work");
-    assert.equal(p.label, "Paseo Antigravity Multi (Work)");
+    assert.equal(p.label, "Work");
     assert.equal(p.catalogRefresh, "on_demand");
 
     const keyBefore = await p.getCatalogCacheKey!({ scope: "global" });
@@ -334,10 +334,14 @@ test("multi-account usage isolates HOME per account for agy usage --json and nor
       workUsage.discover({ kind: "global", launch: baseLaunch }),
       personalUsage.discover({ kind: "global", launch: baseLaunch }),
     ]);
+    assert.equal(workUsage.label, "Work");
+    assert.equal(personalUsage.label, "Personal");
     assert.equal(workDiscovered.length, 1);
     assert.equal(personalDiscovered.length, 1);
     assert.equal(workDiscovered[0]?.provider, work.providerId);
+    assert.equal(workDiscovered[0]?.label, undefined);
     assert.equal(personalDiscovered[0]?.provider, personal.providerId);
+    assert.equal(personalDiscovered[0]?.label, undefined);
 
     const [workReport, personalReport] = await Promise.all([
       workUsage.fetch(workDiscovered[0]!.input),
